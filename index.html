@@ -3,834 +3,453 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RetiraYa — Cotiza y Agenda tu Retiro de Escombros por m³</title>
-  <!-- Tailwind CSS CDN -->
+  <title>RetiraYa — Solicitud de Retiro por m³</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fuente Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#fffbeb',
-              100: '#fef3c7',
-              500: '#f59e0b',
-              600: '#d97706',
-              700: '#b45309',
-            }
-          }
-        }
-      }
-    }
-  </script>
   <style>
-    body {
-      background-color: #f8fafc;
-      color: #0f172a;
-      -webkit-font-smoothing: antialiased;
-    }
-    input[type="range"] {
-      accent-color: #d97706;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: scale(0.97); }
-      to { opacity: 1; transform: scale(1); }
-    }
-    .modal-animate {
-      animation: fadeIn 0.2s ease-out forwards;
-    }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   </style>
 </head>
-<body class="font-sans min-h-screen flex flex-col">
-
-  <!-- Barra superior discreta y colapsable de KPIs (localStorage) -->
-  <div class="bg-slate-950 text-slate-200 border-b border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="h-9 flex items-center justify-between text-[11px]">
-        <div class="flex items-center gap-2 text-slate-400">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span>Origen: <strong id="kpiRefTop" class="text-slate-100">directo</strong></span>
-          <span class="hidden sm:inline text-slate-600">•</span>
-          <span class="hidden sm:inline">Último folio: <strong id="kpiLastFolioTop" class="text-amber-300">—</strong></span>
-        </div>
-        <button id="toggleKpiPanelBtn" type="button" aria-expanded="false" class="inline-flex items-center gap-1.5 text-slate-300 hover:text-white font-semibold transition">
-          <span>KPIs captación</span>
-          <svg id="kpiChevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Barra superior colapsable de KPIs locales -->
+  <div class="bg-slate-900 border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2 text-slate-300">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>RetiraYa · Captación directa a WhatsApp</span>
+        <span id="badgeOrigen" class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono">ref: directo</span>
       </div>
-
-      <div id="kpiPanel" class="hidden pb-3 pt-1 border-t border-slate-800/80">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
-            <p class="text-[10px] text-slate-400 uppercase">CTR de envío</p>
-            <p id="kpiCtr" class="text-sm font-extrabold text-white mt-0.5">0.0%</p>
-            <p id="kpiCounts" class="text-[10px] text-slate-500">0 / 0 visitas</p>
-          </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
-            <p class="text-[10px] text-slate-400 uppercase">% con foto</p>
-            <p id="kpiPhotoPct" class="text-sm font-extrabold text-emerald-400 mt-0.5">0.0%</p>
-            <p class="text-[10px] text-slate-500">Referencia visual</p>
-          </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
-            <p class="text-[10px] text-slate-400 uppercase">Origen ref</p>
-            <p id="kpiRefPanel" class="text-sm font-extrabold text-amber-300 mt-0.5 truncate">directo</p>
-            <p class="text-[10px] text-slate-500">Parámetro ?ref=</p>
-          </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
-            <p class="text-[10px] text-slate-400 uppercase">Último folio</p>
-            <p id="kpiLastFolioPanel" class="text-sm font-extrabold text-white mt-0.5">—</p>
-            <button id="resetKpiBtn" type="button" class="text-[10px] text-rose-400 hover:underline">Reiniciar</button>
-          </div>
+      <button id="btnToggleKpi" type="button" class="text-slate-300 hover:text-white underline">
+        Ver KPIs locales
+      </button>
+    </div>
+    <div id="panelKpi" class="hidden border-t border-slate-800/80 bg-slate-950/70">
+      <div class="max-w-6xl mx-auto px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+          <div class="text-slate-400">Visitas (local)</div>
+          <div id="kpiVisitas" class="text-lg font-bold text-white mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+          <div class="text-slate-400">Clics WhatsApp / CTR</div>
+          <div id="kpiCtr" class="text-lg font-bold text-emerald-400 mt-0.5">0 (0%)</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+          <div class="text-slate-400">% Solicitudes con foto</div>
+          <div id="kpiFotoPct" class="text-lg font-bold text-sky-400 mt-0.5">0%</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+          <div class="text-slate-400">Último folio</div>
+          <div id="kpiUltimoFolio" class="text-lg font-bold text-amber-300 font-mono mt-0.5">—</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Header limpio -->
-  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="#" class="flex items-center gap-2.5 group">
-        <div class="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-sm group-hover:bg-slate-800 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-          </svg>
-        </div>
-        <div class="leading-tight">
-          <span class="font-extrabold text-lg tracking-tight text-slate-900">Retira<span class="text-amber-600">Ya</span></span>
-          <span class="hidden sm:block text-[11px] font-medium text-slate-500">Gran Valparaíso · Retiro por m³</span>
-        </div>
-      </a>
-
-      <nav class="flex items-center gap-2 sm:gap-3">
-        <a href="#cotizador" class="hidden sm:inline-flex items-center px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition">
-          Solicitar retiro
-        </a>
-        <button id="headerWaBtn" type="button" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition active:scale-[0.99]">
-          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12 0 2.155.568 4.18 1.56 5.932l-1.56 5.698 5.839-1.531c1.693.924 3.633 1.451 5.694 1.451 6.627 0 12-5.373 12-12 0-6.627-5.373-12-12-12z"/>
-          </svg>
-          <span>WhatsApp</span>
-        </button>
-      </nav>
+  <!-- Encabezado -->
+  <header class="max-w-6xl mx-auto px-4 pt-8 pb-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-emerald-400 font-semibold">Placilla · Curauma · Valparaíso</p>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-1">
+          Solicita el retiro de tus escombros o basura
+        </h1>
+        <p class="text-slate-400 mt-2 max-w-2xl text-sm sm:text-base">
+          Completa el requerimiento en 1 minuto. Te llegará directo a WhatsApp para responderte con valor estimado y cupo disponible.
+        </p>
+      </div>
+      <div class="text-xs text-slate-400 bg-slate-900 border border-slate-800 rounded-xl px-4 py-3">
+        <div>Destino WhatsApp: <strong class="text-white">+56 9 9950 2795</strong></div>
+        <div class="mt-0.5">Cálculo: <strong class="text-emerald-400">m³ redondeados al entero</strong></div>
+      </div>
     </div>
   </header>
 
-  <!-- Hero compacto y directo -->
-  <section class="bg-slate-900 text-white border-b border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-      <div class="max-w-3xl">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold mb-4">
-          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          Placilla, Curauma, Valparaíso, Viña del Mar, Quilpué y Villa Alemana
+  <!-- Contenido principal -->
+  <main class="max-w-6xl mx-auto px-4 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <form id="formRetiro" class="lg:col-span-7 space-y-6">
+      <!-- Sección 1: Tipo de residuo (sin factores visibles) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-white">1. Tipo de retiro</h2>
+          <span class="text-xs text-slate-400">Requerido</span>
         </div>
-        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-          Solicita tu retiro por m³ y recibe tu valor estimado por WhatsApp
-        </h1>
-        <p class="mt-3 text-slate-300 text-sm sm:text-base leading-relaxed">
-          Envía el tipo de residuo, una foto de referencia, el volumen estimado y las condiciones de acceso. Te respondemos directo a tu chat con el valor estimado y cupo.
-        </p>
-      </div>
-    </div>
-  </section>
+        <div id="tipoCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" data-tipo="Escombros limpios" class="tipo-btn text-left p-4 rounded-xl border border-emerald-500 bg-emerald-500/10 transition">
+            <div class="font-semibold text-white">Escombros limpios</div>
+            <div class="text-xs text-slate-300 mt-1">Hormigón, ladrillo, cerámica, tierra</div>
+          </button>
+          <button type="button" data-tipo="Basura domiciliaria" class="tipo-btn text-left p-4 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 transition">
+            <div class="font-semibold text-white">Basura domiciliaria</div>
+            <div class="text-xs text-slate-400 mt-1">Bolsas, enseres, limpieza de patio</div>
+          </button>
+          <button type="button" data-tipo="Electrodomésticos" class="tipo-btn text-left p-4 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 transition">
+            <div class="font-semibold text-white">Electrodomésticos</div>
+            <div class="text-xs text-slate-400 mt-1">Lavadoras, cocinas, refrigeradores</div>
+          </button>
+          <button type="button" data-tipo="Carga mixta" class="tipo-btn text-left p-4 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 transition">
+            <div class="font-semibold text-white">Carga mixta</div>
+            <div class="text-xs text-slate-400 mt-1">Combinación de escombros y varios</div>
+          </button>
+        </div>
+      </section>
 
-  <!-- Formulario en 2 columnas -->
-  <main id="cotizador" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
-    <form id="quoteForm" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Sección 2: m³ estimados + foto de referencia -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">2. Volumen estimado y foto de referencia</h2>
+          <span class="text-xs text-emerald-400 font-mono">Mín. 1 m³ (redondeo al alza)</span>
+        </div>
 
-      <!-- Columna izquierda: Pasos del requerimiento -->
-      <div class="lg:col-span-7 xl:col-span-8 space-y-6">
-
-        <!-- Sección 1: Tipo de residuo (SIN factores ni recargos) -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-          <div class="flex items-center justify-between gap-2 mb-4">
-            <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">1</span>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900">Tipo de residuo</h2>
-            </div>
-            <span class="text-xs font-medium text-slate-500">Selecciona una opción</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+          <div>
+            <label for="inputM3" class="block text-sm text-slate-300 mb-1.5">m³ estimados (acepta decimales, ej. 0.5, 1.5)</label>
+            <input id="inputM3" type="number" step="0.5" min="0.5" value="3" required
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500" />
           </div>
-
-          <div id="wasteTypeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button type="button" data-type="escombros" class="waste-card text-left p-4 rounded-xl border-2 border-amber-500 bg-amber-50/50 transition flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-              </div>
-              <div class="flex-1 min-w-0">
-                <span class="font-bold text-slate-900 text-sm block">Escombros limpios</span>
-                <p class="text-xs text-slate-600 mt-1">Hormigón, ladrillos, tierra, cerámica, restos de obra.</p>
-              </div>
-            </button>
-
-            <button type="button" data-type="domiciliaria" class="waste-card text-left p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </div>
-              <div class="flex-1 min-w-0">
-                <span class="font-bold text-slate-900 text-sm block">Basura domiciliaria</span>
-                <p class="text-xs text-slate-600 mt-1">Muebles viejos, madera, colchones, limpieza de bodega.</p>
-              </div>
-            </button>
-
-            <button type="button" data-type="electrodomestico" class="waste-card text-left p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <div class="flex-1 min-w-0">
-                <span class="font-bold text-slate-900 text-sm block">Electrodomésticos</span>
-                <p class="text-xs text-slate-600 mt-1">Línea blanca, refrigeradores, lavadoras, cocinas.</p>
-              </div>
-            </button>
-
-            <button type="button" data-type="mixto" class="waste-card text-left p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                </svg>
-              </div>
-              <div class="flex-1 min-w-0">
-                <span class="font-bold text-slate-900 text-sm block">Carga mixta</span>
-                <p class="text-xs text-slate-600 mt-1">Mezcla de escombros, cachureos, ramas y bolsas.</p>
-              </div>
-            </button>
-          </div>
-        </section>
-
-        <!-- Sección 2: SOLO foto de referencia y selector de m³ estimados -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-          <div class="flex items-center gap-2.5 mb-4">
-            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">2</span>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">Foto de referencia y m³ estimados</h2>
-          </div>
-
-          <div class="space-y-5">
-            <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-amber-500 bg-slate-50 rounded-2xl p-6 text-center cursor-pointer transition">
-              <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" />
-              <div id="dropPlaceholder" class="space-y-2">
-                <div class="w-12 h-12 mx-auto rounded-full bg-amber-100 text-amber-700 flex items-center justify-center">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </div>
-                <p class="text-sm font-bold text-slate-800">Toca para subir foto de referencia o arrastra aquí</p>
-                <p class="text-xs text-slate-500">Al abrir WhatsApp te pediremos adjuntarla en el chat.</p>
-              </div>
-
-              <div id="photoPreviewWrap" class="hidden space-y-3">
-                <img id="photoPreview" src="" alt="Vista previa de referencia" class="max-h-56 mx-auto rounded-xl border border-slate-200 shadow-sm object-contain bg-white" />
-                <div class="flex flex-wrap items-center justify-center gap-2">
-                  <span id="photoFileName" class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full"></span>
-                  <button type="button" id="removePhotoBtn" class="text-xs font-semibold text-rose-600 hover:text-rose-700 underline px-2 py-1">Quitar foto</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <label for="inputM3Estimado" class="text-sm font-bold text-slate-900">m³ estimados</label>
-                  <p class="text-xs text-slate-500">Decimales como 0.5 se cuadran al entero superior (mínimo 1 m³).</p>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <button type="button" id="btnM3Menos" class="w-9 h-9 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-slate-100">-</button>
-                  <input id="inputM3Estimado" type="number" min="0.5" max="20" step="0.5" value="1.0" class="w-20 px-2.5 py-1.5 text-center font-extrabold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                  <span class="text-sm font-bold text-slate-600">m³</span>
-                  <button type="button" id="btnM3Mas" class="w-9 h-9 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-slate-100">+</button>
-                </div>
-              </div>
-
-              <input id="sliderM3Estimado" type="range" min="0.5" max="10" step="0.5" value="1.0" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
-
-              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                <button type="button" data-m3="0.5" class="quick-m3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:border-amber-500 transition">0.5 m³</button>
-                <button type="button" data-m3="1" class="quick-m3 py-2 rounded-lg text-xs font-bold bg-amber-500 border border-amber-500 text-white transition">1 m³</button>
-                <button type="button" data-m3="1.5" class="quick-m3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:border-amber-500 transition">1.5 m³</button>
-                <button type="button" data-m3="2" class="quick-m3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:border-amber-500 transition">2 m³</button>
-                <button type="button" data-m3="3" class="quick-m3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:border-amber-500 transition">3 m³</button>
-                <button type="button" data-m3="5" class="quick-m3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:border-amber-500 transition">5 m³</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Sección 3: Condiciones de acceso (Obstáculos Sí/No, Escalera + pisos, Edificio con/sin ascensor) -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-          <div class="flex items-center gap-2.5 mb-4">
-            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">3</span>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">Condiciones de acceso</h2>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <!-- Obstáculos Sí / No -->
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
-              <p class="text-sm font-bold text-slate-900">Obstáculos</p>
-              <p class="text-xs text-slate-500">Pasillo angosto, rejas, desniveles o acarreo.</p>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button type="button" id="btnObstaculosNo" class="py-2 rounded-lg text-xs font-bold bg-slate-900 text-white transition">No</button>
-                <button type="button" id="btnObstaculosSi" class="py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">Sí</button>
-              </div>
-            </div>
-
-            <!-- Escalera + cantidad de pisos -->
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
-              <label class="flex items-center justify-between gap-2 cursor-pointer">
-                <span class="text-sm font-bold text-slate-900">Escalera</span>
-                <input id="chkEscalera" type="checkbox" class="w-4 h-4 accent-amber-600 rounded" />
-              </label>
-              <p class="text-xs text-slate-500">Indica cuántos pisos se deben subir/bajar.</p>
-              <div id="escaleraPisosWrap" class="hidden pt-1">
-                <label for="inputPisosEscalera" class="block text-[11px] font-semibold text-slate-700 mb-1">Cantidad de pisos</label>
-                <input id="inputPisosEscalera" type="number" min="1" max="20" value="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-            </div>
-
-            <!-- Edificio con / sin ascensor -->
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
-              <label class="flex items-center justify-between gap-2 cursor-pointer">
-                <span class="text-sm font-bold text-slate-900">Edificio</span>
-                <input id="chkEdificio" type="checkbox" class="w-4 h-4 accent-amber-600 rounded" />
-              </label>
-              <p class="text-xs text-slate-500">Indica si el retiro es en edificio.</p>
-              <div id="edificioAscensorWrap" class="hidden pt-1">
-                <label for="selectAscensor" class="block text-[11px] font-semibold text-slate-700 mb-1">Ascensor</label>
-                <select id="selectAscensor" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                  <option value="con ascensor">Con ascensor</option>
-                  <option value="sin ascensor">Sin ascensor</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Sección 4: Datos de contacto y dirección -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-          <div class="flex items-center gap-2.5 mb-4">
-            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">4</span>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">Datos de contacto y retiro</h2>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="clienteNombre" class="block text-xs font-bold text-slate-700 mb-1.5">Nombre completo *</label>
-              <input id="clienteNombre" type="text" required placeholder="Ej. Juan Pérez" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-
-            <div>
-              <label for="clienteWhatsapp" class="block text-xs font-bold text-slate-700 mb-1.5">WhatsApp / Teléfono *</label>
-              <input id="clienteWhatsapp" type="tel" required placeholder="+56 9 1234 5678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-
-            <div>
-              <label for="clienteComuna" class="block text-xs font-bold text-slate-700 mb-1.5">Comuna / Sector *</label>
-              <select id="clienteComuna" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                <option value="Placilla">Placilla</option>
-                <option value="Curauma">Curauma</option>
-                <option value="Valparaíso">Valparaíso</option>
-                <option value="Viña del Mar">Viña del Mar</option>
-                <option value="Quilpué">Quilpué</option>
-                <option value="Villa Alemana">Villa Alemana</option>
-                <option value="Otra">Otra</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="clienteFranja" class="block text-xs font-bold text-slate-700 mb-1.5">Franja horaria preferida *</label>
-              <select id="clienteFranja" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                <option value="Hoy - Tarde (14:00 - 18:00)">Hoy — Tarde (14:00 - 18:00)</option>
-                <option value="Mañana - Mañana (09:00 - 13:00)">Mañana — Mañana (09:00 - 13:00)</option>
-                <option value="Mañana - Tarde (14:00 - 18:00)">Mañana — Tarde (14:00 - 18:00)</option>
-                <option value="A coordinar por WhatsApp">A coordinar por WhatsApp</option>
-              </select>
-            </div>
-
-            <div class="sm:col-span-2">
-              <label for="clienteDireccion" class="block text-xs font-bold text-slate-700 mb-1.5">Dirección exacta y referencia *</label>
-              <input id="clienteDireccion" type="text" required placeholder="Ej. Av. Curauma Sur 123, Casa 4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <!-- Columna derecha: Resumen de solicitud (SIN precios finales al cliente) -->
-      <aside class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">
-          <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-            <div>
-              <p class="text-xs font-medium text-slate-300 uppercase tracking-wider">Resumen del requerimiento</p>
-              <h3 class="text-lg font-extrabold">Listo para WhatsApp</h3>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">
-              +56999502795
-            </span>
-          </div>
-
-          <div class="p-5 space-y-4">
-            <div class="grid grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
-              <div>
-                <p class="text-[11px] font-medium text-slate-500">m³ estimado</p>
-                <p id="resM3Bruto" class="text-lg font-extrabold text-slate-900">1 m³</p>
-              </div>
-              <div class="border-l border-slate-200 pl-3">
-                <p class="text-[11px] font-medium text-slate-500">m³ redondeado</p>
-                <p id="resM3Entero" class="text-lg font-extrabold text-amber-600">1 m³</p>
-              </div>
-            </div>
-
-            <div class="space-y-2 text-sm border-t border-slate-100 pt-3">
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Tipo</span>
-                <span id="resTipoNombre" class="font-semibold text-slate-900">Escombros limpios</span>
-              </div>
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Foto referencia</span>
-                <span id="resFotoEstado" class="font-semibold text-slate-500">No subida</span>
-              </div>
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Obstáculos</span>
-                <span id="resObstaculos" class="font-semibold text-slate-900">No</span>
-              </div>
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Escalera</span>
-                <span id="resEscalera" class="font-semibold text-slate-900">No</span>
-              </div>
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Edificio</span>
-                <span id="resEdificio" class="font-semibold text-slate-900">No</span>
-              </div>
-            </div>
-
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
-              <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <p class="text-[11px] text-amber-900 leading-snug">
-                El valor estimado se responde directamente en WhatsApp tras revisar tu solicitud y foto.
-              </p>
-            </div>
-
-            <p id="formError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
-
-            <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base shadow-md shadow-emerald-600/20 transition active:scale-[0.99] flex items-center justify-center gap-2">
-              <span>Enviar solicitud por WhatsApp</span>
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-              </svg>
-            </button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-preset="1" class="preset-m3 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">1 m³</button>
+            <button type="button" data-preset="2" class="preset-m3 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">2 m³</button>
+            <button type="button" data-preset="3" class="preset-m3 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">3 m³</button>
+            <button type="button" data-preset="5" class="preset-m3 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">5 m³</button>
           </div>
         </div>
-      </aside>
-    </form>
-  </main>
 
-  <!-- Footer simple -->
-  <footer class="border-t border-slate-200 bg-white mt-8">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <p>© 2026 RetiraYa — Disposición autorizada de escombros y voluminosos.</p>
-      <p>No se retiran residuos químicos peligrosos ni asbesto.</p>
-    </div>
-  </footer>
+        <div>
+          <label for="inputFoto" class="block text-sm text-slate-300 mb-1.5">Foto de referencia (vista previa local)</label>
+          <input id="inputFoto" type="file" accept="image/*" capture="environment"
+            class="block w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-emerald-600 file:text-white file:font-semibold hover:file:bg-emerald-500 cursor-pointer" />
+          <p class="text-xs text-slate-400 mt-1.5">
+            Nota: WhatsApp no adjunta archivos automáticamente desde el enlace; si subes foto aquí, te recordaremos enviarla en el chat.
+          </p>
+          <div id="previewBox" class="hidden mt-3">
+            <img id="previewImg" src="" alt="Vista previa de referencia" class="max-h-52 rounded-xl border border-slate-700 object-cover" />
+          </div>
+        </div>
+      </section>
 
-  <!-- Modal de Confirmación con Folio -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="modal-animate bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="bg-emerald-600 text-white px-6 py-5 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
+      <!-- Sección 3: Condiciones de acceso -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold text-white">3. Condiciones de acceso</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer">
+            <input id="chkObstaculos" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+            <div>
+              <div class="text-sm font-medium text-white">Obstáculos</div>
+              <div class="text-xs text-slate-400">Portón angosto, ramas, etc.</div>
+            </div>
+          </label>
+
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer">
+            <input id="chkEscalera" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+            <div>
+              <div class="text-sm font-medium text-white">Escalera</div>
+              <div class="text-xs text-slate-400">Acarreo por peldaños</div>
+            </div>
+          </label>
+
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer">
+            <input id="chkEdificio" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+            <div>
+              <div class="text-sm font-medium text-white">Edificio</div>
+              <div class="text-xs text-slate-400">Departamento / condominio</div>
+            </div>
+          </label>
+        </div>
+
+        <div id="boxEscaleraPisos" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="inputPisos" class="block text-xs text-slate-300 mb-1">Cantidad de pisos / tramos</label>
+            <input id="inputPisos" type="number" min="1" max="20" value="1"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+          </div>
+          <div id="boxAscensor" class="hidden flex items-end">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-700 w-full cursor-pointer">
+              <input id="chkAscensor" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+              <span class="text-sm text-slate-200">Cuenta con ascensor operativo</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección 4: Datos del cliente -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold text-white">4. Datos de retiro y contacto</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inputNombre" class="block text-sm text-slate-300 mb-1">Nombre</label>
+            <input id="inputNombre" type="text" required placeholder="Ej. Gonzalo Mesa"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="inputTelefono" class="block text-sm text-slate-300 mb-1">Teléfono / WhatsApp</label>
+            <input id="inputTelefono" type="tel" required placeholder="Ej. 56962301878"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="inputComuna" class="block text-sm text-slate-300 mb-1">Sector / Comuna</label>
+            <input id="inputComuna" type="text" required value="Placilla"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="inputFranja" class="block text-sm text-slate-300 mb-1">Franja horaria</label>
+            <select id="inputFranja" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+              <option value="A coordinar por WhatsApp">A coordinar por WhatsApp</option>
+              <option value="Mañana (08:30 - 13:00)">Mañana (08:30 - 13:00)</option>
+              <option value="Tarde (14:00 - 19:00)">Tarde (14:00 - 19:00)</option>
+            </select>
+          </div>
         </div>
         <div>
-          <h3 class="text-lg font-extrabold">Folio generado</h3>
-          <p class="text-xs text-emerald-100">Se abrió WhatsApp hacia +56999502795 con tu resumen.</p>
+          <label for="inputDireccion" class="block text-sm text-slate-300 mb-1">Dirección exacta</label>
+          <input id="inputDireccion" type="text" required placeholder="Calle, número, referencia"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500" />
         </div>
-      </div>
+      </section>
 
-      <div class="p-6 space-y-4">
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-semibold text-slate-500 uppercase">Folio de retiro</p>
-            <p id="modalFolio" class="text-2xl font-extrabold text-slate-900 tracking-wide">RET-000000</p>
+      <button type="submit"
+        class="w-full py-4 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+        Enviar requerimiento por WhatsApp
+      </button>
+    </form>
+
+    <!-- Columna derecha: Resumen en vivo + vista previa del mensaje -->
+    <aside class="lg:col-span-5 space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sticky top-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">Resumen del requerimiento</h2>
+          <span id="resFolio" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-800 text-emerald-400">RET-000000</span>
+        </div>
+
+        <dl class="space-y-2 text-sm">
+          <div class="flex justify-between gap-2">
+            <dt class="text-slate-400">Tipo</dt>
+            <dd id="resTipo" class="font-semibold text-white text-right">Escombros limpios</dd>
           </div>
-          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Pendiente</span>
+          <div class="flex justify-between gap-2">
+            <dt class="text-slate-400">m³ ingresados</dt>
+            <dd id="resM3Raw" class="text-slate-200">3 m³</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-slate-400">m³ redondeados (cobro)</dt>
+            <dd id="resM3Ceil" class="font-bold text-emerald-400">3 m³</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-slate-400">Acceso</dt>
+            <dd id="resAcceso" class="text-slate-200 text-right">Sin obstáculos · Sin escalera · Casa/Suelo</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-slate-400">Foto referencia</dt>
+            <dd id="resFoto" class="text-amber-300">No adjuntada</dd>
+          </div>
+        </dl>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-400 uppercase">Mensaje que llegará a WhatsApp</span>
+            <button id="btnCopiar" type="button" class="text-xs text-emerald-400 hover:underline">Copiar</button>
+          </div>
+          <pre id="msgPreview" class="text-xs bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-slate-200 whitespace-pre-wrap font-mono leading-relaxed"></pre>
         </div>
 
-        <div id="modalSummary" class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5 whitespace-pre-line font-mono leading-relaxed"></div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <button id="copySummaryBtn" type="button" class="py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition flex items-center justify-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-            <span id="copyBtnText">Copiar resumen</span>
-          </button>
-
-          <a id="modalWaLink" href="#" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm">
-            <span>Abrir WhatsApp</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-          </a>
+        <div id="boxRespuestaCliente" class="hidden bg-slate-950 border border-emerald-500/40 rounded-xl p-3 text-xs space-y-1">
+          <div class="text-emerald-400 font-semibold">Enlace directo al cliente:</div>
+          <a id="linkClienteWa" href="#" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline break-all"></a>
         </div>
-
-        <button id="closeModalBtn" type="button" class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
-          Cerrar y seguir editando
-        </button>
       </div>
-    </div>
-  </div>
+    </aside>
+  </main>
 
   <script>
     const WHATSAPP_DESTINO = "56999502795";
-    const KPI_STORAGE_KEY = "retiraya_kpis_v1";
+    const STORAGE_KEY = "retiraya_kpi_v1";
 
-    const TIPOS_RESIDUO = {
-      escombros: "Escombros limpios",
-      domiciliaria: "Basura domiciliaria",
-      electrodomestico: "Electrodomésticos",
-      mixto: "Carga mixta"
-    };
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const refOrigen = (urlParams.get("ref") || "directo").trim() || "directo";
+    const params = new URLSearchParams(window.location.search);
+    const origen = (params.get("ref") || params.get("utm_source") || "directo").trim().slice(0, 32) || "directo";
+    document.getElementById("badgeOrigen").textContent = `ref: ${origen}`;
 
     const state = {
-      tipoResiduo: "escombros",
-      m3Estimado: 1.0,
-      fotoNombre: "",
-      obstaculos: false,
-      escalera: false,
-      pisosEscalera: 1,
-      edificio: false,
-      ascensor: "con ascensor",
-      comuna: "Placilla",
-      ultimoResumenTexto: ""
+      tipo: "Escombros limpios",
+      folio: `RET-${String(Math.floor(100000 + Math.random() * 900000))}`,
+      tieneFoto: false,
     };
 
-    function cargarKpis() {
-      const defecto = { visitas: 1, envios: 0, conFoto: 0, ultimoFolio: "—" };
+    function loadKpi() {
       try {
-        const raw = localStorage.getItem(KPI_STORAGE_KEY);
-        if (!raw) {
-          localStorage.setItem(KPI_STORAGE_KEY, JSON.stringify(defecto));
-          return defecto;
-        }
-        const parsed = JSON.parse(raw);
-        return {
-          visitas: Math.max(1, Number(parsed.visitas) || 1),
-          envios: Math.max(0, Number(parsed.envios) || 0),
-          conFoto: Math.max(0, Number(parsed.conFoto) || 0),
-          ultimoFolio: parsed.ultimoFolio || "—"
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+          visitas: 0,
+          envios: 0,
+          conFoto: 0,
+          ultimoFolio: "—",
         };
-      } catch (_) {
-        return defecto;
+      } catch {
+        return { visitas: 0, envios: 0, conFoto: 0, ultimoFolio: "—" };
       }
     }
 
-    let kpis = cargarKpis();
-
-    function guardarKpis() {
-      try {
-        localStorage.setItem(KPI_STORAGE_KEY, JSON.stringify(kpis));
-      } catch (_) {}
+    function saveKpi(kpi) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(kpi));
     }
 
-    function renderKpis() {
-      const ctr = kpis.visitas > 0 ? ((kpis.envios / kpis.visitas) * 100).toFixed(1) : "0.0";
-      const photoPct = kpis.envios > 0 ? ((kpis.conFoto / kpis.envios) * 100).toFixed(1) : "0.0";
-
-      document.getElementById("kpiRefTop").textContent = refOrigen;
-      document.getElementById("kpiRefPanel").textContent = refOrigen;
-      document.getElementById("kpiLastFolioTop").textContent = kpis.ultimoFolio;
-      document.getElementById("kpiLastFolioPanel").textContent = kpis.ultimoFolio;
-      document.getElementById("kpiCtr").textContent = `${ctr}%`;
-      document.getElementById("kpiCounts").textContent = `${kpis.envios} / ${kpis.visitas} visitas`;
-      document.getElementById("kpiPhotoPct").textContent = `${photoPct}%`;
+    function renderKpi() {
+      const kpi = loadKpi();
+      const ctr = kpi.visitas > 0 ? ((kpi.envios / kpi.visitas) * 100).toFixed(1) : "0.0";
+      const fotoPct = kpi.envios > 0 ? Math.round((kpi.conFoto / kpi.envios) * 100) : 0;
+      document.getElementById("kpiVisitas").textContent = kpi.visitas;
+      document.getElementById("kpiCtr").textContent = `${kpi.envios} (${ctr}%)`;
+      document.getElementById("kpiFotoPct").textContent = `${fotoPct}%`;
+      document.getElementById("kpiUltimoFolio").textContent = kpi.ultimoFolio;
     }
 
-    function calcularM3Entero(valor) {
-      return Math.max(1, Math.ceil(Number(valor) || 0));
+    // Registrar visita local
+    const kpiInit = loadKpi();
+    kpiInit.visitas += 1;
+    saveKpi(kpiInit);
+    renderKpi();
+
+    function normalizarTelefono(raw = "") {
+      return String(raw).replace(/\D/g, "");
     }
 
-    function render() {
-      const m3Bruto = Math.max(0.5, Number(state.m3Estimado) || 0.5);
-      const m3Entero = calcularM3Entero(m3Bruto);
-
-      document.getElementById("resM3Bruto").textContent = `${m3Bruto} m³`;
-      document.getElementById("resM3Entero").textContent = `${m3Entero} m³`;
-      document.getElementById("resTipoNombre").textContent = TIPOS_RESIDUO[state.tipoResiduo];
-      document.getElementById("resFotoEstado").textContent = state.fotoNombre ? "Subida" : "No subida";
-      document.getElementById("resObstaculos").textContent = state.obstaculos ? "Sí" : "No";
-      document.getElementById("resEscalera").textContent = state.escalera ? `Sí (${state.pisosEscalera} pisos)` : "No";
-      document.getElementById("resEdificio").textContent = state.edificio ? `Sí (${state.ascensor})` : "No";
-
-      document.getElementById("escaleraPisosWrap").classList.toggle("hidden", !state.escalera);
-      document.getElementById("edificioAscensorWrap").classList.toggle("hidden", !state.edificio);
-
-      // Obstáculos Sí / No
-      const btnNo = document.getElementById("btnObstaculosNo");
-      const btnSi = document.getElementById("btnObstaculosSi");
-      btnNo.className = !state.obstaculos
-        ? "py-2 rounded-lg text-xs font-bold bg-slate-900 text-white transition"
-        : "py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition";
-      btnSi.className = state.obstaculos
-        ? "py-2 rounded-lg text-xs font-bold bg-amber-600 text-white transition"
-        : "py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition";
-
-      // Botones rápidos de m³
-      document.querySelectorAll(".quick-m3").forEach((btn) => {
-        const active = parseFloat(btn.dataset.m3) === state.m3Estimado;
-        btn.classList.toggle("bg-amber-500", active);
-        btn.classList.toggle("border-amber-500", active);
-        btn.classList.toggle("text-white", active);
-        btn.classList.toggle("bg-white", !active);
-        btn.classList.toggle("border-slate-300", !active);
-        btn.classList.toggle("text-slate-700", !active);
-      });
+    function redondearM3Entero(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n <= 0) return 1;
+      return Math.max(1, Math.ceil(n));
     }
 
-    function construirMensajeWhatsApp(folio, datos) {
-      const m3Entero = calcularM3Entero(state.m3Estimado);
-      const tipoNombre = TIPOS_RESIDUO[state.tipoResiduo];
-      const telLimpio = String(datos.telefono || "").replace(/\D/g, "");
-      const escTxt = state.escalera ? `Esc:${state.pisosEscalera}p` : "Esc:No";
-      const edifTxt = state.edificio ? `Edif:${state.ascensor}` : "Edif:No";
-      const obstTxt = state.obstaculos ? "Obst:Sí" : "Obst:No";
+    function getAccesoResumen() {
+      const obs = document.getElementById("chkObstaculos").checked;
+      const esc = document.getElementById("chkEscalera").checked;
+      const edif = document.getElementById("chkEdificio").checked;
+      const pisos = Math.max(1, parseInt(document.getElementById("inputPisos").value || "1", 10));
+      const asc = document.getElementById("chkAscensor").checked;
 
-      const encabezado = `*${folio} | ${state.comuna} | ${m3Entero} m³ | ${tipoNombre} | ${obstTxt} | ${escTxt} | ${edifTxt}*`;
-
-      const lineas = [
-        encabezado,
-        `Origen: ${refOrigen}`,
-        `Cliente: ${datos.nombre || "Sin nombre"} (${telLimpio || "sin teléfono"})`,
-        `Dirección: ${datos.direccion || "Sin dirección"}`,
-        `Franja: ${datos.franja || "A coordinar"}`,
-        `m³ estimados: ${state.m3Estimado} m³ (redondeado: ${m3Entero} m³)`,
-        `Acceso: Obstáculos ${state.obstaculos ? "Sí" : "No"} | Escalera ${state.escalera ? `${state.pisosEscalera} pisos` : "No"} | Edificio ${state.edificio ? state.ascensor : "No"}`,
-        state.fotoNombre
-          ? `Foto referencia: Adjuntar en este chat (${state.fotoNombre})`
-          : `Foto referencia: No adjuntada`,
-        `Acción: Responder con valor estimado y cupo.`
+      const partes = [
+        obs ? "Con obstáculos" : "Sin obstáculos",
+        esc ? `Escalera (${pisos}p)` : "Sin escalera",
+        edif ? `Edificio (${asc ? "ascensor" : "sin ascensor"})` : "Casa/Suelo",
       ];
-
-      return lineas.join("\n");
+      return partes.join(" · ");
     }
 
-    function abrirWhatsAppConFolio(folio, datos, registrarEnvio = true) {
-      const mensaje = construirMensajeWhatsApp(folio, datos);
-      state.ultimoResumenTexto = mensaje;
+    function construirMensaje() {
+      const rawM3 = Number(document.getElementById("inputM3").value || 1);
+      const m3Ceil = redondearM3Entero(rawM3);
+      const nombre = (document.getElementById("inputNombre").value || "Cliente").trim();
+      const tel = normalizarTelefono(document.getElementById("inputTelefono").value);
+      const comuna = (document.getElementById("inputComuna").value || "Placilla").trim();
+      const direccion = (document.getElementById("inputDireccion").value || "Sin dirección").trim();
+      const franja = document.getElementById("inputFranja").value;
+      const acceso = getAccesoResumen();
+      const linkCliente = tel ? `https://wa.me/${tel}` : "sin número";
 
-      if (registrarEnvio) {
-        kpis.envios += 1;
-        if (state.fotoNombre) kpis.conFoto += 1;
-        kpis.ultimoFolio = folio;
-        guardarKpis();
-        renderKpis();
+      return [
+        `*${state.folio} | ${comuna} | ${m3Ceil} m³ | ${state.tipo}*`,
+        `Acceso: ${acceso}`,
+        `Cliente: ${nombre} · ${linkCliente}`,
+        `Dir: ${direccion}, ${comuna}`,
+        `Franja: ${franja} | Foto: ${state.tieneFoto ? "SÍ (pedir en chat)" : "NO"}`,
+        `Ref: ${origen} | Acción: Cotizar + cupo`,
+      ].join("\n");
+    }
+
+    function actualizarVista() {
+      const rawM3 = Number(document.getElementById("inputM3").value || 1);
+      const m3Ceil = redondearM3Entero(rawM3);
+      const tel = normalizarTelefono(document.getElementById("inputTelefono").value);
+
+      const esc = document.getElementById("chkEscalera").checked;
+      const edif = document.getElementById("chkEdificio").checked;
+      document.getElementById("boxEscaleraPisos").classList.toggle("hidden", !esc && !edif);
+      document.getElementById("boxAscensor").classList.toggle("hidden", !edif);
+
+      document.getElementById("resFolio").textContent = state.folio;
+      document.getElementById("resTipo").textContent = state.tipo;
+      document.getElementById("resM3Raw").textContent = `${rawM3 || 0} m³`;
+      document.getElementById("resM3Ceil").textContent = `${m3Ceil} m³`;
+      document.getElementById("resAcceso").textContent = getAccesoResumen();
+      document.getElementById("resFoto").textContent = state.tieneFoto ? "Adjuntada (enviar en chat)" : "No adjuntada";
+      document.getElementById("msgPreview").textContent = construirMensaje();
+
+      const boxResp = document.getElementById("boxRespuestaCliente");
+      const linkWa = document.getElementById("linkClienteWa");
+      if (tel.length >= 8) {
+        linkWa.href = `https://wa.me/${tel}`;
+        linkWa.textContent = `https://wa.me/${tel}`;
+        boxResp.classList.remove("hidden");
+      } else {
+        boxResp.classList.add("hidden");
       }
-
-      const url = `https://wa.me/${WHATSAPP_DESTINO}?text=${encodeURIComponent(mensaje)}`;
-      document.getElementById("modalFolio").textContent = folio;
-      document.getElementById("modalSummary").textContent = mensaje;
-      document.getElementById("modalWaLink").href = url;
-      document.getElementById("confirmModal").classList.remove("hidden");
-      window.open(url, "_blank", "noopener,noreferrer");
     }
 
-    // Panel KPIs colapsable
-    document.getElementById("toggleKpiPanelBtn").addEventListener("click", () => {
-      const panel = document.getElementById("kpiPanel");
-      const chevron = document.getElementById("kpiChevron");
-      const isHidden = panel.classList.toggle("hidden");
-      document.getElementById("toggleKpiPanelBtn").setAttribute("aria-expanded", String(!isHidden));
-      chevron.classList.toggle("rotate-180", !isHidden);
+    // Eventos UI
+    document.getElementById("btnToggleKpi").addEventListener("click", () => {
+      document.getElementById("panelKpi").classList.toggle("hidden");
     });
 
-    document.getElementById("resetKpiBtn").addEventListener("click", () => {
-      kpis = { visitas: 1, envios: 0, conFoto: 0, ultimoFolio: "—" };
-      guardarKpis();
-      renderKpis();
-    });
-
-    // Sección 1: Tipo de residuo
-    document.querySelectorAll(".waste-card").forEach((btn) => {
+    document.querySelectorAll(".tipo-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.tipoResiduo = btn.dataset.type;
-        document.querySelectorAll(".waste-card").forEach((b) => {
-          const active = b.dataset.type === state.tipoResiduo;
-          b.classList.toggle("border-amber-500", active);
-          b.classList.toggle("bg-amber-50/50", active);
-          b.classList.toggle("border-slate-200", !active);
-          b.classList.toggle("bg-white", !active);
+        state.tipo = btn.dataset.tipo;
+        document.querySelectorAll(".tipo-btn").forEach((b) => {
+          b.className = "tipo-btn text-left p-4 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 transition";
         });
-        render();
+        btn.className = "tipo-btn text-left p-4 rounded-xl border border-emerald-500 bg-emerald-500/10 transition";
+        actualizarVista();
       });
     });
 
-    // Sección 2: Foto + m³
-    const dropZone = document.getElementById("dropZone");
-    const photoInput = document.getElementById("photoInput");
-    const handleFile = (file) => {
-      if (!file || !file.type.startsWith("image/")) return;
-      state.fotoNombre = file.name;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        document.getElementById("photoPreview").src = e.target.result;
-        document.getElementById("photoFileName").textContent = file.name;
-        document.getElementById("dropPlaceholder").classList.add("hidden");
-        document.getElementById("photoPreviewWrap").classList.remove("hidden");
-        render();
-      };
-      reader.readAsDataURL(file);
-    };
-    dropZone.addEventListener("click", (e) => {
-      if (e.target.id === "removePhotoBtn") return;
-      photoInput.click();
-    });
-    photoInput.addEventListener("change", () => handleFile(photoInput.files[0]));
-    dropZone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropZone.classList.add("border-amber-500", "bg-amber-50/50");
-    });
-    dropZone.addEventListener("dragleave", () => {
-      dropZone.classList.remove("border-amber-500", "bg-amber-50/50");
-    });
-    dropZone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropZone.classList.remove("border-amber-500", "bg-amber-50/50");
-      handleFile(e.dataTransfer.files[0]);
-    });
-    document.getElementById("removePhotoBtn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      photoInput.value = "";
-      state.fotoNombre = "";
-      document.getElementById("photoPreviewWrap").classList.add("hidden");
-      document.getElementById("dropPlaceholder").classList.remove("hidden");
-      render();
+    document.querySelectorAll(".preset-m3").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("inputM3").value = btn.dataset.preset;
+        actualizarVista();
+      });
     });
 
-    const inputM3 = document.getElementById("inputM3Estimado");
-    const sliderM3 = document.getElementById("sliderM3Estimado");
-    const setM3 = (val) => {
-      const parsed = Math.max(0.5, Math.min(20, parseFloat(val) || 0.5));
-      state.m3Estimado = parsed;
-      inputM3.value = parsed;
-      sliderM3.value = Math.min(10, parsed);
-      render();
-    };
-    inputM3.addEventListener("input", () => setM3(inputM3.value));
-    sliderM3.addEventListener("input", () => setM3(sliderM3.value));
-    document.getElementById("btnM3Menos").addEventListener("click", () => setM3(state.m3Estimado - 0.5));
-    document.getElementById("btnM3Mas").addEventListener("click", () => setM3(state.m3Estimado + 0.5));
-    document.querySelectorAll(".quick-m3").forEach((btn) => {
-      btn.addEventListener("click", () => setM3(btn.dataset.m3));
-    });
-
-    // Sección 3: Condiciones de acceso
-    document.getElementById("btnObstaculosNo").addEventListener("click", () => {
-      state.obstaculos = false;
-      render();
-    });
-    document.getElementById("btnObstaculosSi").addEventListener("click", () => {
-      state.obstaculos = true;
-      render();
-    });
-    document.getElementById("chkEscalera").addEventListener("change", (e) => {
-      state.escalera = e.target.checked;
-      render();
-    });
-    document.getElementById("inputPisosEscalera").addEventListener("input", (e) => {
-      state.pisosEscalera = Math.max(1, parseInt(e.target.value, 10) || 1);
-      render();
-    });
-    document.getElementById("chkEdificio").addEventListener("change", (e) => {
-      state.edificio = e.target.checked;
-      render();
-    });
-    document.getElementById("selectAscensor").addEventListener("change", (e) => {
-      state.ascensor = e.target.value;
-      render();
-    });
-
-    // Sección 4: Comuna
-    document.getElementById("clienteComuna").addEventListener("change", (e) => {
-      state.comuna = e.target.value;
-      render();
-    });
-
-    // Botón WhatsApp Header
-    document.getElementById("headerWaBtn").addEventListener("click", () => {
-      const folio = `RET-${Date.now().toString().slice(-6)}`;
-      abrirWhatsAppConFolio(folio, {
-        nombre: document.getElementById("clienteNombre").value.trim(),
-        telefono: document.getElementById("clienteWhatsapp").value.trim(),
-        direccion: document.getElementById("clienteDireccion").value.trim(),
-        franja: document.getElementById("clienteFranja").value
-      }, false);
-    });
-
-    // Envío del formulario
-    document.getElementById("quoteForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const nombre = document.getElementById("clienteNombre").value.trim();
-      const telefono = document.getElementById("clienteWhatsapp").value.trim();
-      const direccion = document.getElementById("clienteDireccion").value.trim();
-      const franja = document.getElementById("clienteFranja").value;
-      const errEl = document.getElementById("formError");
-
-      if (!nombre || !telefono || !direccion) {
-        errEl.textContent = "Completa Nombre, WhatsApp y Dirección para generar tu folio.";
-        errEl.classList.remove("hidden");
-        return;
+    document.getElementById("inputFoto").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      const box = document.getElementById("previewBox");
+      const img = document.getElementById("previewImg");
+      if (file) {
+        state.tieneFoto = true;
+        img.src = URL.createObjectURL(file);
+        box.classList.remove("hidden");
+      } else {
+        state.tieneFoto = false;
+        img.src = "";
+        box.classList.add("hidden");
       }
-      errEl.classList.add("hidden");
-
-      const folio = `RET-${Date.now().toString().slice(-6)}`;
-      abrirWhatsAppConFolio(folio, { nombre, telefono, direccion, franja }, true);
+      actualizarVista();
     });
 
-    // Copiar resumen
-    document.getElementById("copySummaryBtn").addEventListener("click", () => {
-      const ta = document.createElement("textarea");
-      ta.value = state.ultimoResumenTexto;
-      document.body.appendChild(ta);
-      ta.select();
+    ["inputM3", "inputPisos", "inputNombre", "inputTelefono", "inputComuna", "inputDireccion", "inputFranja", "chkObstaculos", "chkEscalera", "chkEdificio", "chkAscensor"]
+      .forEach((id) => document.getElementById(id).addEventListener("input", actualizarVista));
+
+    document.getElementById("btnCopiar").addEventListener("click", async () => {
       try {
-        document.execCommand("copy");
-        document.getElementById("copyBtnText").textContent = "¡Copiado!";
-        setTimeout(() => {
-          document.getElementById("copyBtnText").textContent = "Copiar resumen";
-        }, 2000);
-      } catch (_) {}
-      document.body.removeChild(ta);
+        await navigator.clipboard.writeText(construirMensaje());
+        document.getElementById("btnCopiar").textContent = "¡Copiado!";
+        setTimeout(() => (document.getElementById("btnCopiar").textContent = "Copiar"), 1500);
+      } catch {}
     });
 
-    // Cerrar modal
-    document.getElementById("closeModalBtn").addEventListener("click", () => {
-      document.getElementById("confirmModal").classList.add("hidden");
-    });
-    document.getElementById("confirmModal").addEventListener("click", (e) => {
-      if (e.target.id === "confirmModal") {
-        document.getElementById("confirmModal").classList.add("hidden");
-      }
+    document.getElementById("formRetiro").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mensaje = construirMensaje();
+      const url = `https://wa.me/${WHATSAPP_DESTINO}?text=${encodeURIComponent(mensaje)}`;
+
+      const kpi = loadKpi();
+      kpi.envios += 1;
+      if (state.tieneFoto) kpi.conFoto += 1;
+      kpi.ultimoFolio = state.folio;
+      saveKpi(kpi);
+      renderKpi();
+
+      window.open(url, "_blank", "noopener,noreferrer");
+      state.folio = `RET-${String(Math.floor(100000 + Math.random() * 900000))}`;
+      actualizarVista();
     });
 
-    // Inicializar
-    renderKpis();
-    render();
+    actualizarVista();
   </script>
 </body>
 </html>
