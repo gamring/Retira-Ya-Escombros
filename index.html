@@ -38,7 +38,7 @@
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
           <div class="text-slate-400">Último folio</div>
-          <div id="kpiUltimoFolio" class="text-lg font-bold text-amber-300 font-mono mt-0.5">—</div>
+          <div id="kpiUltimoFolio" class="text-lg font-bold text-amber-300 font-mono mt-0.5">RET-000000</div>
         </div>
       </div>
     </div>
@@ -205,6 +205,12 @@
           <input id="inputDireccion" type="text" required placeholder="Calle, número, referencia"
             class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500" />
         </div>
+        <div>
+          <label for="inputObservaciones" class="block text-sm text-slate-300 mb-1">Detalles / observaciones (opcional)</label>
+          <textarea id="inputObservaciones" rows="3" maxlength="400"
+            placeholder="Ej. Sacos en antejardín, camión cabe sin problema, hay perros en el patio o refrigerador desconectado."
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 resize-y"></textarea>
+        </div>
       </section>
 
       <button type="submit"
@@ -218,7 +224,7 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sticky top-4 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-bold text-white">Resumen del requerimiento</h2>
-          <span id="resFolio" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-800 text-emerald-400">RET-000000</span>
+          <span id="resFolio" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-800 text-emerald-400">RET-000001</span>
         </div>
 
         <dl class="space-y-2 text-sm">
@@ -241,6 +247,10 @@
           <div class="flex justify-between gap-2">
             <dt class="text-slate-400">Foto referencia</dt>
             <dd id="resFoto" class="text-amber-300">No adjuntada</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-slate-400">Observaciones</dt>
+            <dd id="resObs" class="text-slate-300 text-right max-w-[65%] break-words">Sin observaciones</dd>
           </div>
         </dl>
 
@@ -268,28 +278,48 @@
     const origen = (params.get("ref") || params.get("utm_source") || "directo").trim().slice(0, 32) || "directo";
     document.getElementById("badgeOrigen").textContent = `ref: ${origen}`;
 
-    const state = {
-      tipo: "Escombros limpios",
-      folio: `RET-${String(Math.floor(100000 + Math.random() * 900000))}`,
-      tieneFoto: false,
-    };
-
     function loadKpi() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
-          visitas: 0,
-          envios: 0,
-          conFoto: 0,
-          ultimoFolio: "—",
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        return {
+          visitas: Number(raw.visitas) || 0,
+          envios: Number(raw.envios) || 0,
+          conFoto: Number(raw.conFoto) || 0,
+          seq: Number(raw.seq) || 0,
+          ultimoFolio: raw.ultimoFolio || "RET-000000",
         };
       } catch {
-        return { visitas: 0, envios: 0, conFoto: 0, ultimoFolio: "—" };
+        return { visitas: 0, envios: 0, conFoto: 0, seq: 0, ultimoFolio: "RET-000000" };
       }
     }
 
     function saveKpi(kpi) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(kpi));
     }
+
+    function formatearFolio(n) {
+      return `RET-${String(Math.max(1, n)).padStart(6, "0")}`;
+    }
+
+    function peekSiguienteFolio() {
+      const kpi = loadKpi();
+      return formatearFolio(kpi.seq + 1);
+    }
+
+    function consumirSiguienteFolio() {
+      const kpi = loadKpi();
+      kpi.seq += 1;
+      const folio = formatearFolio(kpi.seq);
+      kpi.ultimoFolio = folio;
+      saveKpi(kpi);
+      return { folio, kpi };
+    }
+
+    const state = {
+      tipo: "Escombros limpios",
+      folio: peekSiguienteFolio(),
+      tieneFoto: false,
+    };
 
     function renderKpi() {
       const kpi = loadKpi();
@@ -332,7 +362,8 @@
       return partes.join(" · ");
     }
 
-    function construirMensaje() {
+    function construirMensaje(folioOverride) {
+      const folio = folioOverride || state.folio;
       const rawM3 = Number(document.getElementById("inputM3").value || 1);
       const m3Ceil = redondearM3Entero(rawM3);
       const nombre = (document.getElementById("inputNombre").value || "Cliente").trim();
@@ -340,23 +371,32 @@
       const comuna = (document.getElementById("inputComuna").value || "Placilla").trim();
       const direccion = (document.getElementById("inputDireccion").value || "Sin dirección").trim();
       const franja = document.getElementById("inputFranja").value;
+      const obs = document.getElementById("inputObservaciones").value.trim().replace(/\s+/g, " ");
       const acceso = getAccesoResumen();
       const linkCliente = tel ? `https://wa.me/${tel}` : "sin número";
 
-      return [
-        `*${state.folio} | ${comuna} | ${m3Ceil} m³ | ${state.tipo}*`,
+      const lineas = [
+        `*${folio} | ${comuna} | ${m3Ceil} m³ | ${state.tipo}*`,
         `Acceso: ${acceso}`,
         `Cliente: ${nombre} · ${linkCliente}`,
         `Dir: ${direccion}, ${comuna}`,
         `Franja: ${franja} | Foto: ${state.tieneFoto ? "SÍ (pedir en chat)" : "NO"}`,
-        `Ref: ${origen} | Acción: Cotizar + cupo`,
-      ].join("\n");
+      ];
+
+      if (obs) {
+        lineas.push(`Obs: ${obs}`);
+      }
+
+      lineas.push(`Ref: ${origen} | Acción: Cotizar + cupo`);
+      return lineas.join("\n");
     }
 
     function actualizarVista() {
+      state.folio = peekSiguienteFolio();
       const rawM3 = Number(document.getElementById("inputM3").value || 1);
       const m3Ceil = redondearM3Entero(rawM3);
       const tel = normalizarTelefono(document.getElementById("inputTelefono").value);
+      const obs = document.getElementById("inputObservaciones").value.trim();
 
       const esc = document.getElementById("chkEscalera").checked;
       const edif = document.getElementById("chkEdificio").checked;
@@ -369,7 +409,8 @@
       document.getElementById("resM3Ceil").textContent = `${m3Ceil} m³`;
       document.getElementById("resAcceso").textContent = getAccesoResumen();
       document.getElementById("resFoto").textContent = state.tieneFoto ? "Adjuntada (enviar en chat)" : "No adjuntada";
-      document.getElementById("msgPreview").textContent = construirMensaje();
+      document.getElementById("resObs").textContent = obs || "Sin observaciones";
+      document.getElementById("msgPreview").textContent = construirMensaje(state.folio);
 
       const boxResp = document.getElementById("boxRespuestaCliente");
       const linkWa = document.getElementById("linkClienteWa");
@@ -421,12 +462,24 @@
       actualizarVista();
     });
 
-    ["inputM3", "inputPisos", "inputNombre", "inputTelefono", "inputComuna", "inputDireccion", "inputFranja", "chkObstaculos", "chkEscalera", "chkEdificio", "chkAscensor"]
-      .forEach((id) => document.getElementById(id).addEventListener("input", actualizarVista));
+    [
+      "inputM3",
+      "inputPisos",
+      "inputNombre",
+      "inputTelefono",
+      "inputComuna",
+      "inputDireccion",
+      "inputFranja",
+      "inputObservaciones",
+      "chkObstaculos",
+      "chkEscalera",
+      "chkEdificio",
+      "chkAscensor",
+    ].forEach((id) => document.getElementById(id).addEventListener("input", actualizarVista));
 
     document.getElementById("btnCopiar").addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(construirMensaje());
+        await navigator.clipboard.writeText(construirMensaje(state.folio));
         document.getElementById("btnCopiar").textContent = "¡Copiado!";
         setTimeout(() => (document.getElementById("btnCopiar").textContent = "Copiar"), 1500);
       } catch {}
@@ -434,18 +487,16 @@
 
     document.getElementById("formRetiro").addEventListener("submit", (e) => {
       e.preventDefault();
-      const mensaje = construirMensaje();
+      const { folio, kpi } = consumirSiguienteFolio();
+      const mensaje = construirMensaje(folio);
       const url = `https://wa.me/${WHATSAPP_DESTINO}?text=${encodeURIComponent(mensaje)}`;
 
-      const kpi = loadKpi();
       kpi.envios += 1;
       if (state.tieneFoto) kpi.conFoto += 1;
-      kpi.ultimoFolio = state.folio;
       saveKpi(kpi);
       renderKpi();
 
       window.open(url, "_blank", "noopener,noreferrer");
-      state.folio = `RET-${String(Math.floor(100000 + Math.random() * 900000))}`;
       actualizarVista();
     });
 
